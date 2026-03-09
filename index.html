@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+    iframe {
+      width: 100%; height: 100%;
+      border: none;
+      display: block;
+    }
+    #err {
+      display: none;
+      color: #555;
+      font-family: monospace;
+      font-size: 13px;
+      text-align: center;
+      padding-top: 40vh;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="f" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>
+  <div id="err">stream unavailable</div>
+  <script>
+    // Sources to try in order
+    const sources = [
+      'https://vidsrc.to/embed/tv/{tmdb}/{s}/{e}',
+      'https://vidsrc.me/embed/tv?tmdb={tmdb}&season={s}&episode={e}',
+      'https://2embed.cc/embedtv/{tmdb}&s={s}&e={e}',
+      'https://autoembed.co/tv/tmdb/{tmdb}-{s}-{e}',
+      'https://multiembed.mov/?video_id={tmdb}&tmdb=1&s={s}&e={e}',
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const tmdb = params.get('tmdb') || '';
+    const s    = params.get('s')    || '1';
+    const e    = params.get('e')    || '1';
+
+    function buildUrl(tpl) {
+      return tpl.replace(/{tmdb}/g, tmdb).replace(/{s}/g, s).replace(/{e}/g, e);
+    }
+
+    let idx = 0;
+    const frame = document.getElementById('f');
+
+    function tryNext() {
+      if (idx >= sources.length) {
+        frame.style.display = 'none';
+        document.getElementById('err').style.display = 'block';
+        return;
+      }
+      frame.src = buildUrl(sources[idx++]);
+    }
+
+    frame.onerror = tryNext;
+    tryNext();
+  </script>
+</body>
+</html>
