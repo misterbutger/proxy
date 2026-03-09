@@ -7,56 +7,61 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
-    iframe {
-      width: 100%; height: 100%;
-      border: none;
-      display: block;
+    iframe { width: 100%; height: 100%; border: none; display: block; }
+    #ui {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(0,0,0,0.7); padding: 6px 10px;
+      display: flex; gap: 8px; align-items: center;
+      font-family: monospace; font-size: 11px; color: #555; z-index: 999;
     }
-    #err {
-      display: none;
-      color: #555;
-      font-family: monospace;
-      font-size: 13px;
-      text-align: center;
-      padding-top: 40vh;
+    #ui span { color: #333; }
+    #ui button {
+      background: #111; color: #666; border: 1px solid #222;
+      padding: 3px 8px; cursor: pointer; font-family: monospace; font-size: 11px;
     }
+    #ui button:hover { color: #f0eee9; border-color: #444; }
+    #err { display:none; color:#333; font-family:monospace; font-size:13px; text-align:center; padding-top:40vh; }
   </style>
 </head>
 <body>
-  <iframe id="f" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>
-  <div id="err">stream unavailable</div>
+  <iframe id="f" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
+  <div id="err">no stream found</div>
+  <div id="ui">
+    <span id="src-label">trying...</span>
+    <button onclick="tryNext()">try next source</button>
+  </div>
   <script>
-    // Sources to try in order
     const sources = [
-      'https://vidsrc.to/embed/tv/{tmdb}/{s}/{e}',
-      'https://vidsrc.me/embed/tv?tmdb={tmdb}&season={s}&episode={e}',
-      'https://2embed.cc/embedtv/{tmdb}&s={s}&e={e}',
-      'https://autoembed.co/tv/tmdb/{tmdb}-{s}-{e}',
-      'https://multiembed.mov/?video_id={tmdb}&tmdb=1&s={s}&e={e}',
+      { name:'autoembed',    url:'https://autoembed.co/tv/tmdb/{tmdb}-{s}-{e}' },
+      { name:'vidsrc.to',    url:'https://vidsrc.to/embed/tv/{tmdb}/{s}/{e}' },
+      { name:'vidsrc.cc',    url:'https://vidsrc.cc/v2/embed/tv/{tmdb}/{s}/{e}' },
+      { name:'2embed',       url:'https://www.2embed.cc/embedtv/{tmdb}&s={s}&e={e}' },
+      { name:'embedsu',      url:'https://embed.su/embed/tv/{tmdb}/{s}/{e}' },
+      { name:'vidsrc.me',    url:'https://vidsrc.me/embed/tv?tmdb={tmdb}&season={s}&episode={e}' },
+      { name:'multiembed',   url:'https://multiembed.mov/?video_id={tmdb}&tmdb=1&s={s}&e={e}' },
+      { name:'smashystream', url:'https://player.smashy.stream/tv/{tmdb}?s={s}&e={e}' },
     ];
-
     const params = new URLSearchParams(window.location.search);
-    const tmdb = params.get('tmdb') || '';
+    const tmdb = params.get('tmdb') || '1434';
     const s    = params.get('s')    || '1';
     const e    = params.get('e')    || '1';
-
-    function buildUrl(tpl) {
-      return tpl.replace(/{tmdb}/g, tmdb).replace(/{s}/g, s).replace(/{e}/g, e);
+    function build(tpl) {
+      return tpl.replace(/{tmdb}/g,tmdb).replace(/{s}/g,s).replace(/{e}/g,e);
     }
-
     let idx = 0;
     const frame = document.getElementById('f');
-
+    const label = document.getElementById('src-label');
     function tryNext() {
       if (idx >= sources.length) {
         frame.style.display = 'none';
+        document.getElementById('ui').style.display = 'none';
         document.getElementById('err').style.display = 'block';
         return;
       }
-      frame.src = buildUrl(sources[idx++]);
+      const src = sources[idx++];
+      label.textContent = src.name + ' (' + idx + '/' + sources.length + ')';
+      frame.src = build(src.url);
     }
-
-    frame.onerror = tryNext;
     tryNext();
   </script>
 </body>
